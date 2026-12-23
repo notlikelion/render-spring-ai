@@ -3,7 +3,6 @@ package com.notlikelion.renderspringai;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -54,21 +53,43 @@ public class LunchRecommendationService {
                 "max_completion_tokens", 1200
         );
 
-        JsonNode response = restClient.post()
+        Map<?, ?> response = restClient.post()
                 .uri("/chat/completions")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + properties.apiKey())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
-                .body(JsonNode.class);
+                .body(Map.class);
 
-        JsonNode content = response == null ? null
-                : response.path("choices").path(0).path("message").path("content");
-
-        if (content == null || content.isMissingNode() || content.asText().isBlank()) {
+        String content = extractContent(response);
+        if (content == null || content.isBlank()) {
             throw new IllegalStateException("Groq에서 추천 결과를 받지 못했습니다.");
         }
-        return content.asText();
+        return content;
+    }
+
+    private String extractContent(Map<?, ?> response) {
+        if (response == null) {
+            return null;
+        }
+
+        Object choicesValue = response.get("choices");
+        if (!(choicesValue instanceof List<?> choices) || choices.isEmpty()) {
+            return null;
+        }
+
+        Object firstChoice = choices.get(0);
+        if (!(firstChoice instanceof Map<?, ?> choice)) {
+            return null;
+        }
+
+        Object messageValue = choice.get("message");
+        if (!(messageValue instanceof Map<?, ?> message)) {
+            return null;
+        }
+
+        Object content = message.get("content");
+        return content instanceof String text ? text : null;
     }
 
     private String valueOrDefault(String value, String fallback) {
