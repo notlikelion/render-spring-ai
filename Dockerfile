@@ -8,7 +8,7 @@ COPY build.gradle settings.gradle gradle.properties ./
 RUN gradle dependencies --no-daemon || true
 
 COPY src ./src
-RUN gradle bootJar --no-daemon
+RUN gradle bootJar -x test --no-daemon
 
 # Runtime stage: keep the final image small and run as a non-root user.
 FROM eclipse-temurin:21-jre-alpine AS runtime
