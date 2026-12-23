@@ -9,3 +9,8 @@ spring:
     timeout-per-shutdown-phase: 20s
   thymeleaf:
     cache: true
+
+groq:
+  api-key: ${GROQ_API_KEY:}
+  base-url: https://api.groq.com/openai/v1
+  model: openai/gpt-oss-120b
